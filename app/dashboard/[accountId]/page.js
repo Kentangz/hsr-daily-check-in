@@ -7,6 +7,8 @@ import Calendar from '@/components/Calendar';
 import RewardList from '@/components/RewardList';
 import HistoryTable from '@/components/HistoryTable';
 import { useToast } from '@/components/Toast';
+import { getHoyolabDateParts } from '@/lib/date';
+import { DEFAULT_GAME, getGameConfig } from '@/lib/games';
 
 export default function AccountDetailPage() {
   const params = useParams();
@@ -52,9 +54,10 @@ export default function AccountDetailPage() {
         showToast('Failed to connect to HoYoLAB API', 'error');
       }
 
-      // 3. Fetch monthly rewards calendar
+      // 3. Fetch monthly rewards calendar for this account's game
       try {
-        const rewardsRes = await fetch('/api/rewards');
+        const accountGame = currentAccount.game || DEFAULT_GAME;
+        const rewardsRes = await fetch(`/api/rewards?game=${encodeURIComponent(accountGame)}`);
         if (rewardsRes.ok) {
           const rewardsData = await rewardsRes.json();
           setRewards(rewardsData.rewards || []);
@@ -104,27 +107,7 @@ export default function AccountDetailPage() {
   };
 
   // Get current month details for calendar in UTC+8 timezone
-  const getHoyolabMonthYear = () => {
-    try {
-      const formatter = new Intl.DateTimeFormat('en-US', {
-        timeZone: 'Asia/Shanghai',
-        year: 'numeric',
-        month: 'numeric'
-      });
-      const parts = formatter.formatToParts(new Date());
-      return {
-        month: parseInt(parts.find(p => p.type === 'month').value, 10),
-        year: parseInt(parts.find(p => p.type === 'year').value, 10)
-      };
-    } catch (e) {
-      const d = new Date();
-      return {
-        month: d.getMonth() + 1,
-        year: d.getFullYear()
-      };
-    }
-  };
-  const { month: currentMonth, year: currentYear } = getHoyolabMonthYear();
+  const { month: currentMonth, year: currentYear } = getHoyolabDateParts();
 
   // Get history logs to pass as events to Calendar (we can fetch it on mount)
   const [logs, setLogs] = useState([]);
@@ -152,7 +135,7 @@ export default function AccountDetailPage() {
         <Header showBack={true} />
         <div style={{ textAlign: 'center', padding: '100px 0', color: 'var(--color-text-muted)' }}>
           <img src="/honkai-star-rail-hsr.gif" alt="Loading..." style={{ width: '50px', height: '50px', display: 'block', margin: '0 auto 8px' }} />
-          <p>Loading trailblazer details...</p>
+          <p>Loading account details...</p>
         </div>
       </div>
     );
@@ -170,6 +153,8 @@ export default function AccountDetailPage() {
     );
   }
 
+  const gameConfig = getGameConfig(account.game);
+
   return (
     <div>
       <Header showBack={true} />
@@ -177,8 +162,11 @@ export default function AccountDetailPage() {
       <main className="app-container">
         <div className="detail-header">
           <div>
-            <h1 style={{ fontSize: '28px', marginBottom: '4px' }}>{account.nickname}</h1>
-            {signInfo && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '4px' }}>
+              <h1 style={{ fontSize: '28px' }}>{account.nickname}</h1>
+              <span className={`game-badge ${gameConfig.badgeClass}`}>{gameConfig.name}</span>
+            </div>
+            {signInfo && signInfo.region && (
               <p className="dashboard-subtitle" style={{ fontSize: '13px' }}>
                 Server: <span style={{ fontFamily: 'monospace' }}>{signInfo.region}</span>
               </p>

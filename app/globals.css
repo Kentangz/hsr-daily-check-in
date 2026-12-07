@@ -354,6 +354,78 @@ a:hover {
   margin-bottom: 4px;
 }
 
+.card-badges-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.game-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 12px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.game-badge.hsr {
+  background: rgba(0, 229, 255, 0.12);
+  color: var(--color-primary);
+  border: 1px solid rgba(0, 229, 255, 0.3);
+}
+
+.game-badge.petit_planet {
+  background: rgba(48, 209, 88, 0.12);
+  color: var(--color-success);
+  border: 1px solid rgba(48, 209, 88, 0.3);
+}
+
+.game-selector-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.game-option-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-button);
+  background: rgba(12, 10, 21, 0.6);
+  border: 1px solid var(--border-color);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 13px;
+}
+
+.game-option-card:hover {
+  border-color: var(--border-color-hover);
+  background: var(--surface-hover);
+}
+
+.game-option-card.selected {
+  border-color: var(--color-primary);
+  background: rgba(0, 229, 255, 0.08);
+}
+
+.game-option-card input[type='checkbox'] {
+  accent-color: var(--color-primary);
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+
+.game-option-name {
+  color: #ffffff;
+  font-weight: 500;
+  flex: 1;
+}
+
 .card-badge {
   display: inline-flex;
   align-items: center;
@@ -591,7 +663,8 @@ input:checked + .slider:before {
 .activity-left {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 10px 14px;
+  flex-wrap: wrap;
 }
 
 .activity-time {
@@ -975,6 +1048,14 @@ input:checked + .slider:before {
   }
   .modal-content {
     padding: 24px 16px;
+  }
+  .game-selector-grid {
+    grid-template-columns: 1fr;
+  }
+  .activity-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
   }
 }
 

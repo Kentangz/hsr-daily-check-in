@@ -1,9 +1,10 @@
 import './globals.css';
 import { ToastProvider } from '@/components/Toast';
+import { APP_NAME } from '@/lib/games';
 
 export const metadata = {
-  title: 'HSR Auto Check-in',
-  description: 'Self-hosted Honkai Star Rail Daily Auto Check-in Dashboard'
+  title: APP_NAME,
+  description: 'Self-hosted HoYoLAB Daily Auto Check-in Dashboard for Honkai: Star Rail & Petit Planet'
 };
 
 export const viewport = {

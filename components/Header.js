@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { useToast } from '@/components/Toast';
+import { APP_NAME } from '@/lib/games';
 
 export default function Header({ showBack = false }) {
   const { showToast } = useToast();
@@ -38,8 +39,8 @@ export default function Header({ showBack = false }) {
             className="header-logo" 
             onClick={() => { window.location.href = '/dashboard'; }}
           >
-            <span>HSR Auto Check-in</span>
-            <span className="header-logo-badge">v1.0</span>
+            <span>{APP_NAME}</span>
+            <span className="header-logo-badge">v1.1</span>
           </div>
         </div>
         

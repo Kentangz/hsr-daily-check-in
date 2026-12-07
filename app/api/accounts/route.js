@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
 import { verifySession } from '@/lib/auth';
 import { encrypt } from '@/lib/crypto';
+import { DEFAULT_GAME, getGameConfig, isValidGame } from '@/lib/games';
 import { getSignInfo } from '@/lib/hoyolab';
 
 // GET /api/accounts - List all accounts with latest check-in
@@ -15,7 +16,7 @@ export async function GET(request) {
     // 1. Fetch all accounts
     const { data: accounts, error: accError } = await supabase
       .from('accounts')
-      .select('id, nickname, auto_checkin, created_at')
+      .select('id, nickname, game, auto_checkin, created_at')
       .order('created_at', { ascending: true });
       
     if (accError) {
@@ -55,6 +56,7 @@ export async function GET(request) {
     const formattedAccounts = accounts.map(acc => ({
       id: acc.id,
       nickname: acc.nickname,
+      game: acc.game || DEFAULT_GAME,
       auto_checkin: acc.auto_checkin,
       created_at: acc.created_at,
       last_checkin: latestLogsMap[acc.id] || null
@@ -66,7 +68,7 @@ export async function GET(request) {
   }
 }
 
-// POST /api/accounts - Add an account
+// POST /api/accounts - Add an account (supports selecting one or multiple games)
 export async function POST(request) {
   try {
     const session = verifySession(request);
@@ -74,42 +76,58 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     
-    const { nickname, ltuid_v2, ltoken_v2 } = await request.json();
+    const { nickname, ltuid_v2, ltoken_v2, game, games } = await request.json();
     
     if (!nickname || !ltuid_v2 || !ltoken_v2) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
-    
-    // Validate credentials with HoYoLAB API first
-    try {
-      await getSignInfo(ltuid_v2, ltoken_v2);
-    } catch (hError) {
-      return NextResponse.json({ error: 'Invalid credentials', detail: hError.message }, { status: 400 });
+
+    const rawGames = Array.isArray(games) && games.length > 0
+      ? games
+      : [game || DEFAULT_GAME];
+    const selectedGames = [...new Set(rawGames)];
+
+    const invalidGame = selectedGames.find(g => !isValidGame(g));
+    if (invalidGame) {
+      return NextResponse.json({ error: `Unsupported game: ${invalidGame}` }, { status: 400 });
     }
     
-    // Encrypt credentials
-    const encryptedLtuid = encrypt(ltuid_v2);
-    const encryptedLtoken = encrypt(ltoken_v2);
+    // Validate credentials with HoYoLAB API for each selected game
+    for (const gameId of selectedGames) {
+      try {
+        await getSignInfo(ltuid_v2, ltoken_v2, gameId);
+      } catch (hError) {
+        const gameName = getGameConfig(gameId).name;
+        return NextResponse.json(
+          { error: `Invalid credentials for ${gameName}`, detail: hError.message },
+          { status: 400 }
+        );
+      }
+    }
+    
+    // Encrypt credentials with a fresh IV per inserted game record
+    const rowsToInsert = selectedGames.map(gameId => ({
+      nickname,
+      game: gameId,
+      ltuid_v2: encrypt(ltuid_v2),
+      ltoken_v2: encrypt(ltoken_v2),
+      auto_checkin: true
+    }));
     
     // Insert into DB
-    const { data: newAccount, error: insertError } = await supabase
+    const { data: createdAccounts, error: insertError } = await supabase
       .from('accounts')
-      .insert([
-        {
-          nickname,
-          ltuid_v2: encryptedLtuid,
-          ltoken_v2: encryptedLtoken,
-          auto_checkin: true
-        }
-      ])
-      .select('id, nickname, auto_checkin, created_at')
-      .single();
+      .insert(rowsToInsert)
+      .select('id, nickname, game, auto_checkin, created_at');
       
-    if (insertError) {
-      return NextResponse.json({ error: 'Failed to insert account into database', detail: insertError.message }, { status: 500 });
+    if (insertError || !createdAccounts || createdAccounts.length === 0) {
+      return NextResponse.json(
+        { error: 'Failed to insert account into database', detail: insertError?.message || 'Unknown DB error' },
+        { status: 500 }
+      );
     }
     
-    return NextResponse.json({ account: newAccount }, { status: 201 });
+    return NextResponse.json({ account: createdAccounts[0], accounts: createdAccounts }, { status: 201 });
   } catch (error) {
     return NextResponse.json({ error: 'Internal server error', detail: error.message }, { status: 500 });
   }

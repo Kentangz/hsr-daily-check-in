@@ -44,7 +44,7 @@ export async function PATCH(request, { params }) {
       .from('accounts')
       .update(updateData)
       .eq('id', id)
-      .select('id, nickname, auto_checkin, created_at')
+      .select('id, nickname, game, auto_checkin, created_at')
       .single();
       
     if (updateError) {

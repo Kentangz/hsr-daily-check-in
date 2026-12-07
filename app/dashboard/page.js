@@ -5,6 +5,7 @@ import Header from '@/components/Header';
 import AccountCard from '@/components/AccountCard';
 import AddAccountModal from '@/components/AddAccountModal';
 import { useToast } from '@/components/Toast';
+import { DEFAULT_GAME, getGameConfig } from '@/lib/games';
 
 export default function DashboardPage() {
   const [accounts, setAccounts] = useState([]);
@@ -39,7 +40,8 @@ export default function DashboardPage() {
               const hData = await hRes.json();
               return (hData.history || []).map(log => ({
                 ...log,
-                nickname: acc.nickname
+                nickname: acc.nickname,
+                game: acc.game || DEFAULT_GAME
               }));
             }
           } catch (err) {
@@ -122,11 +124,18 @@ export default function DashboardPage() {
       
       const data = await res.json();
       if (res.ok) {
-        showToast(`Account "${accountData.nickname}" added successfully!`, 'success');
+        const addedCount = data.accounts?.length || 1;
+        if (addedCount > 1) {
+          showToast(`Account "${accountData.nickname}" added for ${addedCount} games!`, 'success');
+        } else {
+          const gameLabel = getGameConfig(data.account?.game || accountData.games?.[0]).shortName;
+          showToast(`Account "${accountData.nickname}" (${gameLabel}) added successfully!`, 'success');
+        }
         fetchDashboardData();
         return true;
       } else {
-        showToast(data.error || 'Failed to add account. Check credentials.', 'error');
+        const errMsg = data.detail ? `${data.error}: ${data.detail}` : (data.error || 'Failed to add account. Check credentials.');
+        showToast(errMsg, 'error');
         return false;
       }
     } catch (err) {
@@ -148,14 +157,15 @@ export default function DashboardPage() {
       const data = await res.json();
       if (res.ok && data.results && data.results.length > 0) {
         const result = data.results[0];
+        const gameLabel = getGameConfig(result.game).shortName;
         if (result.success) {
           if (result.message.includes('Already')) {
-            showToast(`${result.nickname}: Already checked in today.`, 'info');
+            showToast(`${result.nickname} (${gameLabel}): Already checked in today.`, 'info');
           } else {
-            showToast(`${result.nickname}: Check-in successful!`, 'success');
+            showToast(`${result.nickname} (${gameLabel}): Check-in successful!`, 'success');
           }
         } else {
-          showToast(`${result.nickname}: Check-in failed: ${result.message}`, 'error');
+          showToast(`${result.nickname} (${gameLabel}): Check-in failed: ${result.message}`, 'error');
         }
         fetchDashboardData();
       } else {
@@ -274,14 +284,14 @@ export default function DashboardPage() {
         {loading ? (
           <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--color-text-muted)' }}>
             <img src="/honkai-star-rail-hsr.gif" alt="Loading..." style={{ width: '50px', height: '50px', display: 'block', margin: '0 auto 8px' }} />
-            <p>Loading trailblazers...</p>
+            <p>Loading accounts...</p>
           </div>
         ) : accounts.length === 0 ? (
           <div className="glass-panel empty-state" style={{ marginBottom: '40px' }}>
             <div className="empty-state-icon">🚀</div>
             <h3>No Accounts Found</h3>
             <p style={{ marginTop: '8px', marginBottom: '20px', color: 'var(--color-text-muted)' }}>
-              Get started by adding your first Honkai Star Rail HoYoLAB account.
+              Get started by adding your first Honkai: Star Rail or Petit Planet HoYoLAB account.
             </p>
             <button className="btn btn-primary" onClick={() => setShowAddModal(true)}>
               Add Account
@@ -319,6 +329,9 @@ export default function DashboardPage() {
                       {formatDateLabel(act.created_at)} at {formatTime(act.created_at)}
                     </span>
                     <span className="activity-name">{act.nickname}</span>
+                    <span className={`game-badge ${getGameConfig(act.game).badgeClass}`}>
+                      {getGameConfig(act.game).shortName}
+                    </span>
                   </div>
                   <span className="activity-status-text">
                     {act.success ? (

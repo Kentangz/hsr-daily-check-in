@@ -2,17 +2,19 @@ import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
 import { verifySession } from '@/lib/auth';
 import { decrypt } from '@/lib/crypto';
+import { DEFAULT_GAME } from '@/lib/games';
 import { getSignInfo } from '@/lib/hoyolab';
 
 // GET /api/status/[id] - Get account check-in status from HoYoLAB
 export async function GET(request, { params }) {
+  let id;
   try {
     const session = verifySession(request);
     if (!session.valid) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     
-    const { id } = await params;
+    ({ id } = await params);
     if (!id) {
       return NextResponse.json({ error: 'Account ID is required' }, { status: 400 });
     }
@@ -20,7 +22,7 @@ export async function GET(request, { params }) {
     // Fetch account from DB
     const { data: account, error: dbError } = await supabase
       .from('accounts')
-      .select('ltuid_v2, ltoken_v2')
+      .select('ltuid_v2, ltoken_v2, game')
       .eq('id', id)
       .single();
       
@@ -36,10 +38,13 @@ export async function GET(request, { params }) {
       return NextResponse.json({ error: 'Decryption failed', detail: decError.message }, { status: 500 });
     }
     
+    const game = account.game || DEFAULT_GAME;
+
     // Call HoYoLAB
     try {
-      const signInfo = await getSignInfo(ltuid, ltoken);
+      const signInfo = await getSignInfo(ltuid, ltoken, game);
       return NextResponse.json({
+        game,
         total_sign_day: signInfo.totalSignDay,
         today: signInfo.today,
         is_sign: signInfo.isSign,

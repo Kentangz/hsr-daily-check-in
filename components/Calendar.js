@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { getHoyolabDateParts } from '@/lib/date';
 
 export default function Calendar({ logs = [], month, year }) {
   // Determine days in the month
@@ -33,29 +34,6 @@ export default function Calendar({ logs = [], month, year }) {
     }
   });
 
-  const getHoyolabDateParts = () => {
-    try {
-      const formatter = new Intl.DateTimeFormat('en-US', {
-        timeZone: 'Asia/Shanghai',
-        year: 'numeric',
-        month: 'numeric',
-        day: 'numeric'
-      });
-      const parts = formatter.formatToParts(new Date());
-      return {
-        year: parseInt(parts.find(p => p.type === 'year').value, 10),
-        month: parseInt(parts.find(p => p.type === 'month').value, 10),
-        day: parseInt(parts.find(p => p.type === 'day').value, 10)
-      };
-    } catch (e) {
-      const todayObj = new Date();
-      return {
-        year: todayObj.getFullYear(),
-        month: todayObj.getMonth() + 1,
-        day: todayObj.getDate()
-      };
-    }
-  };
   const hoyolabToday = getHoyolabDateParts();
   const isCurrentMonth = hoyolabToday.month === month && hoyolabToday.year === year;
   const todayDayNum = hoyolabToday.day;

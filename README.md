@@ -1,10 +1,11 @@
-# Honkai: Star Rail Auto Check-in Dashboard
+# HoYo Auto Check-in Dashboard
 
-A self-hosted, secure dashboard to manage and automate daily check-ins for multiple Honkai: Star Rail accounts on HoYoLAB. Built with Next.js, Supabase, and AES-256-GCM encryption — your cookies never leave your own server.
+A self-hosted, secure dashboard to manage and automate daily HoYoLAB check-ins for multiple **Honkai: Star Rail** and **Petit Planet** accounts. Built with Next.js, Supabase, and AES-256-GCM encryption — your cookies never leave your own server.
 
 ## Features
 
-- **Multi-Account Support**: Manage multiple HoYoLAB accounts simultaneously.
+- **Multi-Game Support**: Supports daily HoYoLAB check-ins for both **Honkai: Star Rail** and **Petit Planet** (`x-rpc-signgame: hyg`).
+- **Multi-Account Support**: Manage multiple HoYoLAB accounts simultaneously, or enable both games using the same HoYoLAB cookie.
 - **Automated Daily Check-ins**: Integrates with Vercel Cron to trigger check-ins daily (scheduled at 16:01 UTC / 23:01 WIB).
 - **Jitter & User-Agent Rotation**: Staggers API calls with a randomized initial delay (1s - 15s) and assigns a stable, hashed User-Agent per account to prevent simultaneous request footprints and fingerprint tracking.
 - **Secure Storage**: Cookies (`ltoken_v2` and `ltuid_v2`) are stored in Supabase encrypted using AES-256-GCM.
@@ -56,6 +57,7 @@ In your Supabase project, navigate to the **SQL Editor**, create a new query, an
 CREATE TABLE accounts (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
   nickname TEXT NOT NULL,
+  game TEXT NOT NULL DEFAULT 'hsr',
   ltuid_v2 TEXT NOT NULL,
   ltoken_v2 TEXT NOT NULL,
   auto_checkin BOOLEAN DEFAULT true,
@@ -78,6 +80,12 @@ CREATE TABLE checkin_logs (
 
 -- Index for history log optimization
 CREATE INDEX idx_logs_account_date ON checkin_logs(account_id, check_date DESC);
+```
+
+If you are upgrading an existing database created before multi-game support, run this migration in the Supabase **SQL Editor**:
+
+```sql
+ALTER TABLE accounts ADD COLUMN IF NOT EXISTS game TEXT NOT NULL DEFAULT 'hsr';
 ```
 
 ### 4. Configuration Variables
@@ -123,7 +131,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 To automate your check-ins, you must retrieve your account cookies:
 
 1. Open your browser and navigate to the [HoYoLAB Webpage](https://www.hoyolab.com).
-2. Log in to your Honkai: Star Rail account.
+2. Log in to your HoYoLAB account (one cookie works for both Honkai: Star Rail and Petit Planet if linked to the same HoYoLAB account).
 3. Press `F12` to open Developer Tools, then navigate to the **Application** (or **Storage**) tab -> **Cookies** -> `https://www.hoyolab.com`.
 4. Copy the values of the following cookies:
    - `ltoken_v2`

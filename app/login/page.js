@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/components/Toast';
+import { APP_NAME } from '@/lib/games';
 
 export default function LoginPage() {
   const [password, setPassword] = useState('');
@@ -47,7 +48,7 @@ export default function LoginPage() {
     <div className="auth-page">
       <div className="glass-panel auth-card">
         <div className="auth-header">
-          <h1 className="auth-logo">HSR Auto Check-in</h1>
+          <h1 className="auth-logo">{APP_NAME}</h1>
           <p className="auth-subtitle">Enter password to access dashboard</p>
         </div>
         
